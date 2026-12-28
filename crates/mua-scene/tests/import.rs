@@ -22,6 +22,7 @@ fn asset_character() -> AssetScene {
         uvs: vec![mua_math::Vec2::ZERO],
         indices: Vec::new(),
         material: None,
+        ..Mesh::default()
     };
     AssetScene {
         meshes: vec![mesh("torso"), mesh("arm")],
