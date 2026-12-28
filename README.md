@@ -125,6 +125,13 @@ is real: **no comments**, so a scene file cannot be annotated. When hand-editing
 matters more than it does today only `parse` and `write` change — which is
 another thing the pipeline buys.
 
+**Nodes are a flat list.** Each one names its parent by index; nothing nests.
+That is the first thing a person gets wrong — I wrote a nested `"children"`
+array myself while testing the editor — so an unknown key is now a **parse
+error naming the line**, and `children` is answered specifically rather than
+generically. Silently ignoring it produced a one-node scene with no complaint
+and the rest of the subtree simply gone.
+
 Details that each have a test: children are **derived from parents** rather than
 read, so the two cannot disagree; nodes may be listed in any order, because a
 hand-edited file will not be sorted; writing is **deterministic** and omits
