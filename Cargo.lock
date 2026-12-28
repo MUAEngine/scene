@@ -5,7 +5,7 @@ version = 4
 [[package]]
 name = "mua-assets"
 version = "2027.1.0"
-source = "git+https://github.com/MUAEngine/assets?branch=main#597a1aa482053323a19cb92ff66c15f60da3b2ca"
+source = "git+https://github.com/MUAEngine/assets?branch=main#479a33eedec232faff4e9f4e0dd9c1628a5cbab5"
 dependencies = [
  "mua-math",
 ]
@@ -13,7 +13,7 @@ dependencies = [
 [[package]]
 name = "mua-math"
 version = "2027.1.0"
-source = "git+https://github.com/MUAEngine/core?branch=main#150bc3fb8031b9c929736522ff8ffdf8f979958c"
+source = "git+https://github.com/MUAEngine/core?branch=main#fe5e794a4728946626ea72c23e2a2da60247d224"
 
 [[package]]
 name = "mua-profile"
