@@ -235,6 +235,8 @@ pub fn parse(text: &str) -> Result<Document, SceneError> {
     let root = json::parse(text).map_err(|e| SceneError::Syntax { detail: e.to_string() })?;
     let malformed = |detail: &str| SceneError::Malformed { line: 0, detail: detail.to_owned() };
 
+    reject_unknown_keys(&root, ROOT_KEYS, "the file", 0)?;
+
     let version =
         root.get("version")
             .and_then(Json::as_index)
@@ -248,6 +250,7 @@ pub fn parse(text: &str) -> Result<Document, SceneError> {
         // and one typo should say which line to look at.
         let line = line_of(text, "models", index);
         let at = |detail: String| SceneError::Malformed { line, detail };
+        reject_unknown_keys(entry, MODEL_KEYS, &format!("model {index}"), line)?;
         let name = entry
             .get("name")
             .and_then(Json::as_str)
@@ -267,6 +270,7 @@ pub fn parse(text: &str) -> Result<Document, SceneError> {
     let mut nodes = Vec::with_capacity(entries.len());
     for (index, entry) in entries.iter().enumerate() {
         let line = line_of(text, "nodes", index);
+        reject_unknown_keys(entry, NODE_KEYS, &format!("node {index}"), line)?;
         let name = entry.get("name").and_then(Json::as_str).unwrap_or("node").to_owned();
         let transform = read_transform(entry);
         let visible = entry.get("visible").and_then(Json::as_bool).unwrap_or(true);
@@ -309,6 +313,58 @@ pub fn parse(text: &str) -> Result<Document, SceneError> {
     let roots = (0..count).filter(|index| nodes[*index].parent.is_none()).collect();
 
     Ok(Document { version, models, nodes, roots })
+}
+
+/// Keys the root object may carry.
+const ROOT_KEYS: &[&str] = &["version", "models", "nodes"];
+
+/// Keys a model-table entry may carry.
+const MODEL_KEYS: &[&str] = &["name", "path"];
+
+/// Keys a node may carry.
+const NODE_KEYS: &[&str] =
+    &["name", "parent", "model", "visible", "translation", "rotation", "scale"];
+
+/// Fails on a key this format does not define.
+///
+/// Ignoring unknown keys is the friendlier-sounding choice and the wrong one.
+/// A file that nests its nodes —
+///
+/// ```text
+/// { "name": "room", "children": [ { "name": "crate" } ] }
+/// ```
+///
+/// — is a reasonable thing for a person to write, and reading it silently
+/// produces a one-node scene with no error, no warning and no clue. The
+/// subtree is simply gone. Strictness costs a typo an error message; silence
+/// costs an afternoon.
+///
+/// It also keeps the save path honest: `write` emits exactly these keys, so
+/// anything else in a file is something this build would drop on the next
+/// save.
+fn reject_unknown_keys(
+    entry: &Json,
+    known: &[&str],
+    what: &str,
+    line: u32,
+) -> Result<(), SceneError> {
+    let Some(members) = entry.as_object() else { return Ok(()) };
+    for (key, _) in members {
+        if known.contains(&key.as_str()) {
+            continue;
+        }
+        // The mistake a person actually makes, so it gets the answer rather
+        // than the rule.
+        let detail = if key == "children" {
+            "nodes are a flat list: give each node a \"parent\" index instead of \
+             nesting a \"children\" array"
+                .to_owned()
+        } else {
+            format!("{what} has an unknown key \"{key}\"; expected one of: {}", known.join(", "))
+        };
+        return Err(SceneError::Malformed { line, detail });
+    }
+    Ok(())
 }
 
 /// Finds the line the `index`-th object of the `array` member starts on.

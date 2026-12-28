@@ -317,3 +317,57 @@ fn a_model_entry_missing_a_path_names_its_line() {
         other => panic!("{other:?}"),
     }
 }
+
+#[test]
+fn a_nested_children_array_is_an_error_that_says_what_to_do() {
+    // This is the file a person writes the first time, and it used to parse
+    // into a one-node scene with no complaint — the subtree vanished.
+    let text = r#"{
+  "version": 1,
+  "nodes": [
+    { "name": "room", "children": [ { "name": "crate" } ] }
+  ]
+}"#;
+    match format::parse(text).unwrap_err() {
+        SceneError::Malformed { line, detail } => {
+            assert!(detail.contains("parent"), "it names the fix: {detail}");
+            assert_eq!(line, 4);
+        }
+        other => panic!("{other:?}"),
+    }
+}
+
+#[test]
+fn a_misspelled_key_is_an_error_rather_than_a_default() {
+    // "scal" silently meant "scale 1, 1, 1", which looks exactly like a model
+    // exported at the wrong size.
+    let text = FILE.replace(r#""scale""#, r#""scal""#);
+    match format::parse(&text).unwrap_err() {
+        SceneError::Malformed { detail, .. } => {
+            assert!(detail.contains("scal"), "{detail}");
+            assert!(detail.contains("scale"), "it lists what was expected: {detail}");
+        }
+        other => panic!("{other:?}"),
+    }
+}
+
+#[test]
+fn an_unknown_key_on_the_model_table_or_the_root_is_an_error_too() {
+    let text = FILE.replace(r#""path": "models/crate.glb""#, r#""file": "models/crate.glb""#);
+    assert!(matches!(format::parse(&text), Err(SceneError::Malformed { .. })));
+
+    let text = FILE.replace(r#""version": 1,"#, r#""version": 1, "author": "me","#);
+    match format::parse(&text).unwrap_err() {
+        SceneError::Malformed { detail, .. } => assert!(detail.contains("author"), "{detail}"),
+        other => panic!("{other:?}"),
+    }
+}
+
+#[test]
+fn everything_the_writer_emits_still_reads_back() {
+    // The check that makes strictness safe: if `write` ever emitted a key the
+    // parser does not accept, the editor would save files it cannot open.
+    let (scene, document) = format::load(FILE).expect("loads");
+    let written = format::write(&format::to_document(&scene, &document.models));
+    format::load(&written).expect("a file this build wrote is a file it can read");
+}
