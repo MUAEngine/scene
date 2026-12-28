@@ -64,6 +64,7 @@ impl Node {
     }
 }
 
+#[derive(Debug)]
 struct Slot {
     node: Option<Node>,
     generation: u32,
@@ -75,6 +76,7 @@ struct Slot {
 /// `Box<Node>` children: it keeps nodes contiguous, makes handles cheap and
 /// `Copy`, and makes removal a bookkeeping change rather than a cascade of
 /// drops.
+#[derive(Debug)]
 pub struct Scene {
     slots: Vec<Slot>,
     free: Vec<u32>,

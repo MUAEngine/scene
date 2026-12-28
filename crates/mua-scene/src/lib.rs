@@ -50,11 +50,13 @@
 //! assert_eq!(world.transform_point3(Vec3::ZERO), Vec3::new(0.5, 1.0, 0.0));
 //! ```
 
+pub mod format;
 mod import;
 mod ir;
 mod scene;
 mod transform;
 
+pub use format::{DocNode, Document, ModelRef, Reference, SceneError};
 pub use import::{from_asset_scene, ImportedScene};
 pub use ir::{DrawItem, SceneIr};
 pub use scene::{Node, NodeId, Scene};

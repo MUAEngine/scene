@@ -83,14 +83,59 @@ and **a cycle**, which nothing validates and which would never terminate.
 A node no root reaches is imported as a root rather than dropped: losing
 geometry silently is worse than placing it where the problem is visible.
 
+## The scene file, and why it is a pipeline
+
+```text
+parse       text → Document       unresolved references, line numbers kept
+transform   Document → Document   version upgrade, reference resolution
+instantiate Document → Scene      live objects
+
+write       Document → text       ← the editor's save path
+```
+
+A loader that goes straight from text to live objects **can only load**. Keeping
+a `Document` in the middle is one decision that buys four things:
+
+| | |
+|---|---|
+| **The editor saves by writing the `Document` back out** | An editor that reconstructs a file from live objects has already lost what a file needs: ordering, which values were defaulted, the names of things it resolved |
+| **Version upgrade is a stage** | Not a special case bolted on at the first breaking change. The next one is a `match` arm, not a parser rewrite |
+| **Errors name the line** | The `Document` carries one per node, so a failure two stages later still says where |
+| **A reference is a type** | `Reference::Unresolved(name)` until the resolve stage, so reading an index too early is a compile error rather than a silent `None` — and a tool can load a file whose references are broken *in order to fix them* |
+
+This is [Mitsuba 3's pipeline](https://github.com/MUAEngine/study/blob/main/teardowns/mitsuba3.md),
+which replaced a direct XML reader with exactly this shape over four years of
+hindsight. Taking the hindsight for free is the point of reading other people's
+code.
+
+```json
+{
+  "version": 1,
+  "models": [ { "name": "crate", "path": "models/crate.glb" } ],
+  "nodes": [
+    { "name": "room" },
+    { "name": "table", "parent": 0, "translation": [1.0, 0.0, -2.0], "model": "crate" }
+  ]
+}
+```
+
+**JSON**, because the engine already has a strict reader that carries line
+numbers and a second format would be a second parser to keep correct. The cost
+is real: **no comments**, so a scene file cannot be annotated. When hand-editing
+matters more than it does today only `parse` and `write` change — which is
+another thing the pipeline buys.
+
+Details that each have a test: children are **derived from parents** rather than
+read, so the two cannot disagree; nodes may be listed in any order, because a
+hand-edited file will not be sorted; writing is **deterministic** and omits
+defaults, so a version-control diff means something; and twenty save/load cycles
+do not drift a rotation, because a scene that rotates on its own over a week of
+editing is the bug that format nearly had.
+
 ## What is not here yet
 
 - **No animation.** The hierarchy is the thing animation drives; sampling glTF's
   channels into it is the next piece.
-- **No serialization.** A scene file wants the
-  parse → transform → instantiate pipeline, with the intermediate form able to
-  be written back out — which is an editor's save path. Designed in, not
-  retrofitted.
 - **No culling, no sorting, no instancing.** The IR is the place for all three,
   and the profiler decides when.
 
