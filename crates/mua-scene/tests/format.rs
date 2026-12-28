@@ -285,3 +285,20 @@ fn the_models_table_survives_a_round_trip_by_name() {
     let text = format::write(&document);
     assert!(text.contains("\"model\": \"lamp\""), "written by name: {text}");
 }
+
+#[test]
+fn a_mesh_index_with_no_model_behind_it_is_not_written() {
+    // Writing an index the table cannot name produces a file that will not
+    // load — the worst thing a save path can do, and what the editor's first
+    // round trip did.
+    let mut scene = Scene::new();
+    let id = scene.add_root("thing", Transform::IDENTITY);
+    scene.node_mut(id).expect("alive").meshes = vec![7];
+
+    let document = format::to_document(&scene, &[]);
+    assert_eq!(document.nodes[0].model, None);
+
+    let text = format::write(&document);
+    assert!(!text.contains("\"model\""), "{text}");
+    format::load(&text).expect("the file it wrote must be a file it can read");
+}

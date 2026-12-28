@@ -523,7 +523,15 @@ pub fn to_document(scene: &Scene, models: &[ModelRef]) -> Document {
             visible: node.visible,
             parent: node.parent().and_then(position),
             children: node.children().iter().filter_map(|c| position(*c)).collect(),
-            model: node.meshes.first().map(|m| Reference::Resolved(*m)),
+            // Only a reference the models table can *name*. Writing an index
+            // with nothing behind it produces a file that cannot be read
+            // back, which is the worst thing a save path can do — and is what
+            // the editor's first round trip did.
+            model: node
+                .meshes
+                .first()
+                .filter(|m| **m < models.len())
+                .map(|m| Reference::Resolved(*m)),
             line: 0,
         });
     }
