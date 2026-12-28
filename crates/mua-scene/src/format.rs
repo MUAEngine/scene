@@ -244,14 +244,18 @@ pub fn parse(text: &str) -> Result<Document, SceneError> {
     for (index, entry) in
         root.get("models").and_then(Json::as_array).unwrap_or(&[]).iter().enumerate()
     {
+        // The same courtesy the nodes already get: a file with forty models
+        // and one typo should say which line to look at.
+        let line = line_of(text, "models", index);
+        let at = |detail: String| SceneError::Malformed { line, detail };
         let name = entry
             .get("name")
             .and_then(Json::as_str)
-            .ok_or_else(|| malformed(&format!("model {index} has no \"name\"")))?;
+            .ok_or_else(|| at(format!("model {index} has no \"name\"")))?;
         let path = entry
             .get("path")
             .and_then(Json::as_str)
-            .ok_or_else(|| malformed(&format!("model '{name}' has no \"path\"")))?;
+            .ok_or_else(|| at(format!("model '{name}' has no \"path\"")))?;
         models.push(ModelRef { name: name.to_owned(), path: path.to_owned() });
     }
 
@@ -262,7 +266,7 @@ pub fn parse(text: &str) -> Result<Document, SceneError> {
 
     let mut nodes = Vec::with_capacity(entries.len());
     for (index, entry) in entries.iter().enumerate() {
-        let line = line_of(text, index);
+        let line = line_of(text, "nodes", index);
         let name = entry.get("name").and_then(Json::as_str).unwrap_or("node").to_owned();
         let transform = read_transform(entry);
         let visible = entry.get("visible").and_then(Json::as_bool).unwrap_or(true);
@@ -307,14 +311,14 @@ pub fn parse(text: &str) -> Result<Document, SceneError> {
     Ok(Document { version, models, nodes, roots })
 }
 
-/// Finds the line the `index`-th node object starts on.
+/// Finds the line the `index`-th object of the `array` member starts on.
 ///
 /// The JSON reader reports lines for *its* errors but does not hand back a
-/// position per value, so this counts object openings inside the `"nodes"`
-/// array. Approximate by construction, and far better than no line at all —
-/// which is the alternative for a four-hundred-node file.
-fn line_of(text: &str, index: usize) -> u32 {
-    let Some(start) = text.find("\"nodes\"") else {
+/// position per value, so this counts object openings inside the named array.
+/// Approximate by construction, and far better than no line at all — which is
+/// the alternative for a four-hundred-node file.
+fn line_of(text: &str, array: &str, index: usize) -> u32 {
+    let Some(start) = text.find(&format!("\"{array}\"")) else {
         return 0;
     };
     let mut depth = 0_i32;

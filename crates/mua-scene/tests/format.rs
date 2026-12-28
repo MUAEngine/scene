@@ -302,3 +302,18 @@ fn a_mesh_index_with_no_model_behind_it_is_not_written() {
     assert!(!text.contains("\"model\""), "{text}");
     format::load(&text).expect("the file it wrote must be a file it can read");
 }
+
+#[test]
+fn a_model_entry_missing_a_path_names_its_line() {
+    // Models used to report line 0 while nodes reported a real line. A file
+    // with forty models and one typo should say which one.
+    let text =
+        FILE.replace(r#"{ "name": "lamp", "path": "models/lamp.gltf" }"#, r#"{ "name": "lamp" }"#);
+    match format::parse(&text).unwrap_err() {
+        SceneError::Malformed { line, detail } => {
+            assert!(detail.contains("lamp"), "{detail}");
+            assert_eq!(line, 5, "the lamp is the second model, on line 5");
+        }
+        other => panic!("{other:?}"),
+    }
+}
