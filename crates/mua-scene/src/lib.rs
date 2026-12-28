@@ -55,6 +55,7 @@ pub mod format;
 mod import;
 mod ir;
 mod scene;
+mod skin;
 mod transform;
 
 pub use anim::Player;
@@ -62,4 +63,5 @@ pub use format::{DocNode, Document, ModelRef, Reference, SceneError};
 pub use import::{from_asset_scene, ImportedScene};
 pub use ir::{DrawItem, SceneIr};
 pub use scene::{Node, NodeId, Scene};
+pub use skin::Palette;
 pub use transform::Transform;

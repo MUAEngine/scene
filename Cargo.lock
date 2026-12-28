@@ -5,7 +5,7 @@ version = 4
 [[package]]
 name = "mua-assets"
 version = "2027.1.0"
-source = "git+https://github.com/MUAEngine/assets?branch=main#479a33eedec232faff4e9f4e0dd9c1628a5cbab5"
+source = "git+https://github.com/MUAEngine/assets?branch=main#d8a6182664fb5ac4387d3601db9ccdf632ff5fea"
 dependencies = [
  "mua-math",
 ]
