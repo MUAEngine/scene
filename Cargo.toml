@@ -1,0 +1,42 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 Maifee Ul Asad
+#
+# Author: Maifee Ul Asad
+
+[workspace]
+resolver = "2"
+members  = ["crates/mua-scene"]
+
+[workspace.package]
+version      = "2027.1.0"
+edition      = "2021"
+rust-version = "1.83"
+authors      = ["Maifee Ul Asad"]
+license      = "MIT"
+repository   = "https://github.com/MUAEngine/scene"
+
+[workspace.dependencies]
+mua-math     = { git = "https://github.com/MUAEngine/core",   branch = "main" }
+mua-core     = { git = "https://github.com/MUAEngine/core",   branch = "main" }
+mua-profile  = { git = "https://github.com/MUAEngine/core",   branch = "main" }
+mua-vfs      = { git = "https://github.com/MUAEngine/core",   branch = "main" }
+mua-assets   = { git = "https://github.com/MUAEngine/assets", branch = "main" }
+
+[workspace.lints.rust]
+rust_2018_idioms = { level = "deny", priority = -1 }
+missing_docs     = "deny"
+unsafe_code      = "forbid"
+
+[workspace.lints.clippy]
+pedantic = { level = "warn", priority = -1 }
+module_name_repetitions  = "allow"
+must_use_candidate       = "allow"
+many_single_char_names   = "allow"
+similar_names            = "allow"
+cast_precision_loss      = "allow"
+cast_possible_truncation = "allow"
+cast_sign_loss           = "allow"
+
+[profile.release]
+lto           = "thin"
+codegen-units = 1

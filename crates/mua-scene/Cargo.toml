@@ -1,0 +1,19 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 Maifee Ul Asad
+[package]
+name         = "mua-scene"
+description  = "MUA Engine — a transform hierarchy, and the pass that lowers it to flat draw items"
+version.workspace      = true
+edition.workspace      = true
+rust-version.workspace = true
+authors.workspace      = true
+license.workspace      = true
+repository.workspace   = true
+
+[dependencies]
+mua-math.workspace    = true
+mua-assets.workspace  = true
+mua-profile.workspace = true
+
+[lints]
+workspace = true
